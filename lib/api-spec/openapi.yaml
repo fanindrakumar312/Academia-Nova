@@ -3,13 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Nova Academia API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: students
+    description: Student management
+  - name: learning-paths
+    description: AI-generated learning paths
+  - name: sessions
+    description: AI tutor sessions
+  - name: quizzes
+    description: AI quiz generation and submission
+  - name: analytics
+    description: Analytics and insights
+  - name: courses
+    description: Course catalog
+  - name: progress
+    description: Student progress tracking
+  - name: concepts
+    description: AI concept explorer
+
 paths:
   /healthz:
     get:
@@ -24,6 +41,476 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all students
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Enroll a new student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "201":
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "400":
+          description: Invalid input
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get a student by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Not found
+    put:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Not found
+
+  /students/{id}/learning-path:
+    get:
+      operationId: getStudentLearningPath
+      tags: [learning-paths]
+      summary: Get student's latest learning path
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Learning path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPath"
+        "404":
+          description: Not found
+    post:
+      operationId: generateLearningPath
+      tags: [learning-paths]
+      summary: AI-generate a new learning path for student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Generated learning path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPath"
+        "404":
+          description: Student not found
+
+  /students/{id}/sessions:
+    get:
+      operationId: listStudentSessions
+      tags: [sessions]
+      summary: List tutor sessions for a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionSummary"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new tutor session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionBody"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Student not found
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a session with full message history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionWithMessages"
+        "404":
+          description: Not found
+
+  /sessions/{id}/messages:
+    post:
+      operationId: sendMessage
+      tags: [sessions]
+      summary: Send a message and get AI tutor reply
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: AI reply message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "404":
+          description: Session not found
+
+  /students/{id}/quizzes:
+    get:
+      operationId: listStudentQuizzes
+      tags: [quizzes]
+      summary: List quizzes for a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of quizzes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quiz"
+    post:
+      operationId: generateQuiz
+      tags: [quizzes]
+      summary: AI-generate a new quiz
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateQuizBody"
+      responses:
+        "201":
+          description: Generated quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizWithQuestions"
+        "404":
+          description: Student not found
+
+  /quizzes/{id}:
+    get:
+      operationId: getQuiz
+      tags: [quizzes]
+      summary: Get a quiz with questions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz with questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizWithQuestions"
+        "404":
+          description: Not found
+
+  /quizzes/{id}/submit:
+    post:
+      operationId: submitQuiz
+      tags: [quizzes]
+      summary: Submit quiz answers and get AI feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitQuizBody"
+      responses:
+        "200":
+          description: Quiz result with feedback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+        "404":
+          description: Not found
+
+  /students/{id}/analytics:
+    get:
+      operationId: getStudentAnalytics
+      tags: [analytics]
+      summary: Get student analytics and exam readiness
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentAnalytics"
+        "404":
+          description: Not found
+
+  /analytics/summary:
+    get:
+      operationId: getPlatformSummary
+      tags: [analytics]
+      summary: Platform-wide KPI summary
+      responses:
+        "200":
+          description: Platform summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSummary"
+
+  /courses:
+    get:
+      operationId: listCourses
+      tags: [courses]
+      summary: List all courses
+      responses:
+        "200":
+          description: List of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+
+  /courses/{id}:
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Get a course with module tree
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Course with modules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "404":
+          description: Not found
+
+  /students/{id}/progress:
+    get:
+      operationId: getStudentProgress
+      tags: [progress]
+      summary: Get all topic progress for a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Progress records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProgressRecord"
+
+  /students/{id}/progress/{topicKey}:
+    put:
+      operationId: updateTopicProgress
+      tags: [progress]
+      summary: Update topic status for a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: topicKey
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProgressBody"
+      responses:
+        "200":
+          description: Updated progress record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressRecord"
+        "404":
+          description: Not found
+
+  /concepts/explain:
+    post:
+      operationId: explainConcept
+      tags: [concepts]
+      summary: AI deep explanation of a concept
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExplainConceptBody"
+      responses:
+        "200":
+          description: Concept explanation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConceptExplanation"
+
+  /concepts/quiz:
+    post:
+      operationId: conceptQuiz
+      tags: [concepts]
+      summary: AI micro-quiz for a concept
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConceptQuizBody"
+      responses:
+        "200":
+          description: Micro-quiz questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConceptQuizResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +521,710 @@ components:
       required:
         - status
 
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        age:
+          type: integer
+        educationLevel:
+          type: string
+        subject:
+          type: string
+        currentLevel:
+          type: string
+        goal:
+          type: string
+        examDate:
+          type: ["string", "null"]
+        weakTopics:
+          type: array
+          items:
+            type: string
+        previousScores:
+          type: array
+          items:
+            type: number
+        preferredLearningStyle:
+          type: string
+        availableStudyHoursPerWeek:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - name
+        - age
+        - educationLevel
+        - subject
+        - currentLevel
+        - goal
+        - weakTopics
+        - previousScores
+        - preferredLearningStyle
+        - availableStudyHoursPerWeek
+        - createdAt
+        - updatedAt
+
+    CreateStudentBody:
+      type: object
+      properties:
+        name:
+          type: string
+        age:
+          type: integer
+        educationLevel:
+          type: string
+        subject:
+          type: string
+        currentLevel:
+          type: string
+        goal:
+          type: string
+        examDate:
+          type: ["string", "null"]
+        weakTopics:
+          type: array
+          items:
+            type: string
+        previousScores:
+          type: array
+          items:
+            type: number
+        preferredLearningStyle:
+          type: string
+        availableStudyHoursPerWeek:
+          type: integer
+      required:
+        - name
+        - age
+        - educationLevel
+        - subject
+        - currentLevel
+        - goal
+        - weakTopics
+        - previousScores
+        - preferredLearningStyle
+        - availableStudyHoursPerWeek
+
+    LearningPhase:
+      type: object
+      properties:
+        phaseNumber:
+          type: integer
+        title:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+        learningObjectives:
+          type: array
+          items:
+            type: string
+        studyHours:
+          type: integer
+        practiceType:
+          type: string
+        masteryCheckpoint:
+          type: string
+        bloomsLevel:
+          type: string
+      required:
+        - phaseNumber
+        - title
+        - topics
+        - learningObjectives
+        - studyHours
+        - practiceType
+        - masteryCheckpoint
+        - bloomsLevel
+
+    LearningPath:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        phases:
+          type: array
+          items:
+            $ref: "#/components/schemas/LearningPhase"
+        revisionStrategy:
+          type: string
+        generatedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - phases
+        - revisionStrategy
+        - generatedAt
+
+    SessionSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        topic:
+          type: string
+        subject:
+          type: string
+        messageCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - topic
+        - subject
+        - messageCount
+        - createdAt
+        - updatedAt
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        topic:
+          type: string
+        subject:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - topic
+        - subject
+        - createdAt
+        - updatedAt
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - role
+        - content
+        - createdAt
+
+    SessionWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        topic:
+          type: string
+        subject:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+      required:
+        - id
+        - studentId
+        - topic
+        - subject
+        - createdAt
+        - updatedAt
+        - messages
+
+    CreateSessionBody:
+      type: object
+      properties:
+        topic:
+          type: string
+        subject:
+          type: string
+      required:
+        - topic
+        - subject
+
+    SendMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    Quiz:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        topic:
+          type: string
+        subject:
+          type: string
+        difficulty:
+          type: string
+        questionCount:
+          type: integer
+        score:
+          type: ["number", "null"]
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - topic
+        - subject
+        - difficulty
+        - questionCount
+        - createdAt
+
+    QuizQuestion:
+      type: object
+      properties:
+        id:
+          type: integer
+        quizId:
+          type: integer
+        questionNumber:
+          type: integer
+        section:
+          type: string
+        question:
+          type: string
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        marks:
+          type: integer
+        correctAnswer:
+          type: ["string", "null"]
+        userAnswer:
+          type: ["string", "null"]
+        isCorrect:
+          type: ["string", "null"]
+      required:
+        - id
+        - quizId
+        - questionNumber
+        - section
+        - question
+        - marks
+
+    QuizWithQuestions:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        topic:
+          type: string
+        subject:
+          type: string
+        difficulty:
+          type: string
+        questionCount:
+          type: integer
+        score:
+          type: ["number", "null"]
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+      required:
+        - id
+        - studentId
+        - topic
+        - subject
+        - difficulty
+        - questionCount
+        - createdAt
+        - questions
+
+    GenerateQuizBody:
+      type: object
+      properties:
+        topic:
+          type: string
+        subject:
+          type: string
+        difficulty:
+          type: string
+        questionCount:
+          type: integer
+      required:
+        - topic
+        - subject
+        - difficulty
+        - questionCount
+
+    SubmitQuizBody:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId:
+                type: integer
+              answer:
+                type: string
+            required:
+              - questionId
+              - answer
+      required:
+        - answers
+
+    QuizResult:
+      type: object
+      properties:
+        quiz:
+          $ref: "#/components/schemas/QuizWithQuestions"
+        feedback:
+          type: string
+        knowledgeGaps:
+          type: array
+          items:
+            type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+      required:
+        - quiz
+        - feedback
+        - knowledgeGaps
+        - suggestions
+
+    StudentAnalytics:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        examReadiness:
+          type: number
+        improvementRate:
+          type: number
+        riskLevel:
+          type: string
+        scoreHistory:
+          type: array
+          items:
+            type: number
+        strengths:
+          type: array
+          items:
+            type: string
+        weakAreas:
+          type: array
+          items:
+            type: string
+        weeklyStudyStrategy:
+          type: string
+      required:
+        - studentId
+        - examReadiness
+        - improvementRate
+        - riskLevel
+        - scoreHistory
+        - strengths
+        - weakAreas
+        - weeklyStudyStrategy
+
+    PlatformSummary:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalSessions:
+          type: integer
+        totalQuizzes:
+          type: integer
+        avgScore:
+          type: number
+        subjectDistribution:
+          type: array
+          items:
+            type: object
+            properties:
+              subject:
+                type: string
+              count:
+                type: integer
+            required:
+              - subject
+              - count
+        riskDistribution:
+          type: object
+          properties:
+            low:
+              type: integer
+            moderate:
+              type: integer
+            high:
+              type: integer
+          required:
+            - low
+            - moderate
+            - high
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+      required:
+        - totalStudents
+        - totalSessions
+        - totalQuizzes
+        - avgScore
+        - subjectDistribution
+        - riskDistribution
+        - recentActivity
+
+    ActivityItem:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [session, quiz, path]
+        description:
+          type: string
+        timestamp:
+          type: string
+        studentName:
+          type: string
+      required:
+        - type
+        - description
+        - timestamp
+        - studentName
+
+    CourseModule:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        topics:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              title:
+                type: string
+            required:
+              - key
+              - title
+      required:
+        - id
+        - title
+        - topics
+
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subject:
+          type: string
+        description:
+          type: string
+        level:
+          type: string
+        totalHours:
+          type: integer
+        topicCount:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseModule"
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - subject
+        - description
+        - level
+        - totalHours
+        - topicCount
+        - tags
+        - modules
+        - createdAt
+
+    ProgressRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        courseId:
+          type: integer
+        topicKey:
+          type: string
+        status:
+          type: string
+          enum: [not_started, in_progress, completed]
+        masteryScore:
+          type: ["number", "null"]
+        updatedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - courseId
+        - topicKey
+        - status
+        - updatedAt
+
+    UpdateProgressBody:
+      type: object
+      properties:
+        courseId:
+          type: integer
+        status:
+          type: string
+          enum: [not_started, in_progress, completed]
+        masteryScore:
+          type: ["number", "null"]
+      required:
+        - courseId
+        - status
+
+    ExplainConceptBody:
+      type: object
+      properties:
+        concept:
+          type: string
+        subject:
+          type: string
+      required:
+        - concept
+        - subject
+
+    ConceptExplanation:
+      type: object
+      properties:
+        concept:
+          type: string
+        definition:
+          type: string
+        intuition:
+          type: string
+        analogy:
+          type: string
+        workedExample:
+          type: string
+        formulas:
+          type: array
+          items:
+            type: string
+        misconceptions:
+          type: array
+          items:
+            type: string
+        relatedConcepts:
+          type: array
+          items:
+            type: string
+      required:
+        - concept
+        - definition
+        - intuition
+        - analogy
+        - workedExample
+        - formulas
+        - misconceptions
+        - relatedConcepts
+
+    ConceptQuizBody:
+      type: object
+      properties:
+        concept:
+          type: string
+      required:
+        - concept
+
+    ConceptMicroQuestion:
+      type: object
+      properties:
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+        explanation:
+          type: string
+      required:
+        - question
+        - options
+        - correctAnswer
+        - explanation
+
+    ConceptQuizResult:
+      type: object
+      properties:
+        concept:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConceptMicroQuestion"
+      required:
+        - concept
+        - questions

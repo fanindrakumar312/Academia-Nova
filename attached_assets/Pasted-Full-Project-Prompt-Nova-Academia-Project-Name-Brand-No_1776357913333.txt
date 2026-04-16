@@ -1,0 +1,185 @@
+Full Project Prompt — Nova Academia
+Project Name & Brand
+Nova Academia — An AI-powered university-level education platform aligned with SDG 4: Quality Education. The platform helps educators manage students, deliver AI tutoring, generate smart quizzes, and track learning progress through personalized paths.
+
+Tech Stack
+Monorepo: pnpm workspaces, Node.js 24, TypeScript 5.9
+Frontend: React + Vite, Wouter (routing), TanStack Query, shadcn/ui components, Recharts (charts), Framer Motion
+Backend: Express 5, Zod validation, Orval (OpenAPI codegen for typed API hooks)
+Database: PostgreSQL + Drizzle ORM — all timestamp columns use mode: "string" so always check typeof x === "string" ? x : new Date(x).toISOString() before calling .toISOString()
+AI: OpenAI gpt-5.2 via Replit AI Integrations (@workspace/integrations-openai-ai-server). Never ask the user for API keys — use setupReplitAIIntegrations() to provision automatically.
+API server port: 8080
+Visual Design & Theme
+Fonts: Fraunces (serif, headings) + Plus Jakarta Sans (body). All page titles and card titles use font-serif.
+Color palette:
+Primary (teal): hsl(var(--primary)) — used for active nav, primary buttons, low-risk indicators
+Accent (amber/gold): hsl(var(--accent)) — used for quizzes, warnings
+Success green: hsl(142, 71%, 45%) — tutor sessions, uptrend indicators
+Destructive red: hsl(var(--destructive)) — high risk, error states
+Sidebar: Dark navy (bg-sidebar), text-sidebar-foreground, with teal active states
+Subject color coding (consistent across all pages):
+Machine Learning → blue (bg-blue-100 text-blue-700)
+Deep Learning → purple (bg-purple-100 text-purple-700)
+Natural Language Processing → teal (bg-teal-100 text-teal-700)
+Level color coding:
+Beginner → orange (bg-orange-50 text-orange-700 border-orange-200)
+Intermediate → blue (bg-blue-50 text-blue-700 border-blue-200)
+Advanced → purple (bg-purple-50 text-purple-700 border-purple-200)
+Chart colors for subject bars: ["hsl(222,47%,35%)", "hsl(180,100%,30%)", "hsl(38,92%,50%)", "hsl(262,52%,55%)"]
+Risk colors: Low = hsl(142,71%,45%), Moderate = hsl(38,92%,50%), High = hsl(0,72%,51%)
+Layout / Sidebar (Layout.tsx)
+Logo: GraduationCap icon in teal square, "Nova Academia" in Fraunces serif bold, "AI EDUCATION PLATFORM" in 10px uppercase below
+Nav groups:
+OVERVIEW: Dashboard (/), Students (/students)
+LEARNING: Courses (/courses), Concept Explorer (/concepts)
+Active nav item: bg-sidebar-primary text-sidebar-primary-foreground with a ChevronRight icon on the right
+Quick-action card above user profile: links to /concepts, shows Brain icon, "Concept Explorer / AI-powered deep dives"
+Admin user at bottom: "Dr. Rania Hassan", "Platform Administrator", initials "DR" in gradient circle, Settings icon
+Header: "AI Education Platform • SDG 4 · Quality Education", live green pulsing dot with "Live · All systems normal", Bell (with amber dot notification), Settings icon
+Database Schema (Drizzle ORM)
+students:
+  id (serial PK), name, age, educationLevel, subject, currentLevel,
+  goal, examDate, weakTopics (jsonb string[]), previousScores (jsonb number[]),
+  preferredLearningStyle, availableStudyHoursPerWeek, createdAt, updatedAt
+learning_paths:
+  id (serial PK), studentId (FK → students), phases (jsonb), revisionStrategy (text), generatedAt
+tutor_sessions (sessionsTable):
+  id, studentId (FK), topic, subject, createdAt, updatedAt
+tutor_messages (messagesTable):
+  id, sessionId (FK), role ("user"|"assistant"), content, createdAt
+quizzes:
+  id, studentId (FK), topic, subject, difficulty, questionCount, score (nullable), completedAt (nullable), createdAt
+quiz_questions:
+  id, quizId (FK), questionNumber, section, question, options (jsonb string[]|null),
+  marks, correctAnswer (nullable), userAnswer (nullable), isCorrect (nullable text "true"/"false")
+courses:
+  id, title, subject, description, level, totalHours, topicCount, tags (jsonb), modules (jsonb), createdAt
+student_progress:
+  id, studentId (FK), courseId (FK), topicKey, status ("not_started"|"in_progress"|"completed"), masteryScore, updatedAt
+
+API Routes (Express 5, port 8080)
+Students CRUD
+
+GET /api/students — list all
+POST /api/students — create
+GET /api/students/:id — get one
+PUT /api/students/:id — update
+Learning Paths
+
+GET /api/students/:id/learning-path — retrieve latest
+POST /api/students/:id/learning-path — AI-generate new path
+AI prompt (system): Advanced Educational Intelligence System using Bloom's Taxonomy. Returns JSON { phases: [{ phaseNumber, title, topics[], learningObjectives[], studyHours, practiceType, masteryCheckpoint, bloomsLevel }], revisionStrategy }. 4–6 phases, weak topics first.
+
+Tutor Sessions
+
+GET /api/students/:id/sessions — list sessions with messageCount
+POST /api/students/:id/sessions — create session { topic, subject }
+GET /api/sessions/:id — get session with full messages
+POST /api/sessions/:id/messages — send message, get AI reply
+AI tutor system prompt: SDG 4 aligned tutor. Give clear explanations, use analogies, include worked examples, ask follow-up questions, correct misconceptions, adapt to student's level, never give direct answers without explanation, promote academic integrity, maintain supportive academic tone. Context injected per-student: name, level, subject, weak topics, current topic.
+
+Quizzes
+
+GET /api/students/:id/quizzes — list
+POST /api/students/:id/quizzes — AI-generate { topic, subject, difficulty, questionCount }
+GET /api/quizzes/:id — get quiz with questions
+POST /api/quizzes/:id/submit — submit answers, get AI feedback
+Quiz AI system prompt: Returns JSON { questions: [{ questionNumber, section, question, options, marks, correctAnswer }] }. 5 sections: Conceptual (20%), Applied (30%), Analytical (25%), Real-world (15%), Challenge (10%). Marks 1–5 by complexity.
+
+Submit grading: compares answer.trim().toLowerCase() === correctAnswer.trim().toLowerCase(). Score = (earnedMarks/totalMarks) × 100. AI feedback returns { feedback, knowledgeGaps[], suggestions[] }.
+
+Analytics
+
+GET /api/students/:id/analytics — exam readiness, risk level, score history, strength/weak areas, weekly study strategy
+GET /api/analytics/summary — platform-wide KPIs
+Risk logic:
+
+Low: examReadiness ≥ 75% AND weakTopics ≤ 2
+Moderate: examReadiness ≥ 50% OR (improvementRate > 0 AND weakTopics ≤ 4)
+High: everything else
+Courses
+
+GET /api/courses — list all 4 courses
+GET /api/courses/:id — get course with full module/topic tree
+Progress
+
+GET /api/students/:id/progress — all topic progress
+PUT /api/students/:id/progress/:topicKey — update topic status
+Concepts (AI)
+
+POST /api/concepts/explain — AI deep explanation: { concept, subject } → { definition, intuition, analogy, workedExample, formulas, misconceptions, relatedConcepts }
+POST /api/concepts/quiz — AI micro-quiz: { concept } → { questions: [{ question, options[], correctAnswer, explanation }] }
+Seeded Data (10 Students, run via pnpm --filter @workspace/db run seed-students)
+#	Name	Age	Level	Subject	Education	Study hrs	Weak Topics
+1	Aisha Rahman	22	Intermediate	Machine Learning	Undergraduate	15	Overfitting, Regularization, Cross-validation
+2	Marcus Chen	25	Advanced	Deep Learning	Graduate	20	Vanishing Gradients, Attention Mechanisms
+3	Priya Sharma	21	Beginner	NLP	Undergraduate	10	Tokenization, Embeddings, Attention, Named Entity Recognition, Sentiment Analysis
+4	James O'Sullivan	29	Advanced	Machine Learning	Professional	12	Bayesian Methods, Ensemble Techniques
+5	Sofia Espinoza	23	Intermediate	Deep Learning	Undergraduate	14	Recurrent Networks, Time Series
+6	David Okafor	26	Intermediate	Machine Learning	Graduate	18	Feature Engineering, Dimensionality Reduction
+7	Emily Zhang	24	Advanced	NLP	Graduate	16	Transformer Fine-tuning, Low-resource NLP
+8	Rahul Patel	20	Beginner	Machine Learning	Undergraduate	8	Linear Algebra, Probability Theory, Gradient Descent
+9	Layla Hosseini	27	Intermediate	Deep Learning	Professional	13	GANs, Variational Autoencoders
+10	Carlos Mendez	22	Beginner	NLP	Undergraduate	9	POS Tagging, Dependency Parsing, Coreference Resolution
+Each student has: previousScores array, 2–4 AI tutor sessions with realistic message histories, 3 completed quizzes with scores, and a pre-generated learning path (6 phases using Bloom's Taxonomy).
+
+4 Seeded Courses:
+
+Machine Learning Fundamentals (40h, 14 topics, Beginner, tags: ML, Algorithms, Statistics)
+Deep Learning Mastery (55h, 15 topics, Intermediate, tags: Deep Learning, PyTorch, CNN)
+Transformer Architecture and Attention (35h, 11 topics, Advanced, tags: Transformers, Attention, BERT)
+Natural Language Processing (45h, 15 topics, Intermediate, tags: NLP, Text, BERT)
+Frontend Pages
+/ — Dashboard
+
+KPI cards (4): Total Students, Tutor Sessions, Quizzes Taken, Platform Avg %. Each card has left border color, icon with tinted background, large mono value, trend indicator (TrendingUp/Down icon + text)
+Subject Distribution: Recharts BarChart, multi-colored bars per subject, no vertical grid, rounded bar tops
+Academic Risk: Recharts PieChart donut (innerRadius 50, outerRadius 70), colored by risk level. Legend below shows colored dot + label + count + percentage
+Recent Activity: divided list, icon per type (session/quiz/path), description, formatted timestamp, type badge
+/students — Student Roster
+
+Header with count ("10 enrolled students across 3 subjects")
+Subject summary pills (colored by subject)
+Search bar + Subject dropdown + Level dropdown filters
+Table: Avatar (subject-colored initials), Name + Age + Goal preview, Subject badge, Level badge, Education level, Weak topics count, Study hrs/wk, "View Profile" button (turns primary on row hover)
+/students/new — Enroll Student
+Form fields: Full Name, Age, Education Level (dropdown: High School/Undergraduate/Graduate/Postgraduate/Professional), Primary Subject (dropdown: Machine Learning/Deep Learning/NLP/Computer Vision/Data Science/Reinforcement Learning), Current Proficiency (dropdown: Beginner/Intermediate/Advanced), Target Exam Date, Academic Goal (textarea), Weak Topics (comma-separated), Previous Scores (comma-separated %), Learning Style (dropdown: Visual/Auditory/Reading-Writing/Kinesthetic), Weekly Study Hours
+
+/students/:id — Student Profile
+
+Header card: initials avatar (teal circle), name, education + subject subtitle, Risk badge (color-coded), Goal and Level details
+4 tabs:
+Learning Path: Timeline with phase cards (alternating left/right). Each card: phase title + hours badge, topics chips, learning objectives list, practice type + mastery checkpoint
+Tutor Sessions: Grid of session cards. Each: topic, subject badge, message count, date. "Start Session" button → /students/:id/tutor
+Quizzes: List of quiz cards with topic, difficulty, question count, score (large mono %), "View Quiz" button → /quiz/:id
+Analytics: Exam Readiness %, Improvement Rate %, Risk card. LineChart of score history. Strengths (green badges) & Weaknesses (red badges)
+/students/:id/tutor — AI Tutor Chat
+Start session with topic + subject, real-time chat with GPT-5.2, message history persisted per session
+
+/students/:id/quiz/new — Generate Quiz
+Form: topic, subject, difficulty, question count → AI generates quiz
+
+/quiz/:id — Take/Review Quiz
+Display questions by section, submit answers, show AI feedback + score + knowledge gaps
+
+/courses — Course Catalog
+Grid of course cards: colored background per subject, title, description, hours, topic count, level badge, tags. Filter by subject.
+
+/courses/:id — Course Detail
+Expandable module/topic tree. Per-student progress tracking (click topics to toggle completion status).
+
+/concepts — Concept Explorer
+Search any AI/ML concept → AI returns definition, intuition, analogy, worked example, formulas, misconceptions, related concepts. Interactive micro-quiz for each concept.
+
+Critical Implementation Rules
+Timestamps: All DB timestamps stored as strings (mode: "string" in Drizzle). Always guard: typeof x === "string" ? x : new Date(x).toISOString() — never call .toISOString() directly on a DB timestamp
+AI model: Always use gpt-5.2 with max_completion_tokens: 8192
+AI keys: Use @workspace/integrations-openai-ai-server package, never hardcode keys or ask users for them
+Port: API server binds to process.env.PORT (defaults to 8080)
+CORS: Configured for Replit proxy (allowedHosts: true in Vite, credentials CORS in Express)
+isCorrect field: Stored as text ("true" / "false"), not boolean — compare with === "true"
+Subject dropdown: Always use dropdown (not free text) when creating/editing students
+Recharts PieChart: Data points with value: 0 must be filtered out before rendering to avoid empty segment artifacts
+Risk badge colors: Use bg-primary/20 text-primary (Low), bg-accent/20 text-accent-foreground (Moderate), bg-destructive/20 text-destructive (High)
+Font classes: Headings use font-serif, numbers/scores use font-mono, body uses default (Plus Jakarta Sans)
+That's the complete, authoritative prompt for Nova Academia. You can hand this to any AI to rebuild or extend the platform without losing any functionality.

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Nova Academia"
+version = "1.0.0"
+id = "artifacts/nova-academia"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18233
+
+[services.development]
+run = "pnpm --filter @workspace/nova-academia run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/nova-academia", "run", "build" ]
+publicDir = "artifacts/nova-academia/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18233"
+BASE_PATH = "/"
